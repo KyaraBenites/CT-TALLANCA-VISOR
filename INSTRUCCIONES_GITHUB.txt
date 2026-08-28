@@ -1,0 +1,19 @@
+PUBLICAR EN GITHUB PAGES
+
+1. Descomprime el ZIP.
+2. En GitHub, abre el repositorio visor-wois.
+3. Elimina o reemplaza los archivos anteriores.
+4. Pulsa Add file > Upload files.
+5. Sube TODO el contenido de esta carpeta, no el ZIP ni la carpeta exterior.
+6. Confirma con Commit changes.
+7. Ve a Settings > Pages.
+8. En Source elige Deploy from a branch.
+9. Selecciona main y /(root), y pulsa Save.
+10. Espera de 2 a 10 minutos y abre:
+    https://TU-USUARIO.github.io/visor-wois/
+
+IMPORTANTE
+- index.html debe quedar en la raíz del repositorio.
+- La carpeta debe llamarse exactamente imagenes, sin tilde.
+- El repositorio debe ser público para usar GitHub Pages gratuitamente.
+- Esta versión es solo de consulta; no permite editar puntos.

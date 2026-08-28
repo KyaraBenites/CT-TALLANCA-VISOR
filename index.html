@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b2736">
+  <title>Mapa interactivo para ubicarnos en Tallanca</title>
+  <style>
+    :root{--navy:#0b2736;--blue:#123f55;--teal:#15736f;--gold:#d5aa50;--rose:#df3e72;--paper:#f3f6f7;--ink:#17313d}
+    *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif}
+    header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:24px clamp(16px,4vw,52px);border-bottom:4px solid var(--gold)}
+    header h1{margin:0 0 7px;font-size:clamp(1.35rem,3vw,2.25rem);letter-spacing:.01em} header p{margin:0;color:#d8e8ed;font-size:clamp(.92rem,1.5vw,1.08rem)}
+    main{width:min(1500px,96vw);margin:22px auto 40px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+    .tab{border:1px solid #b8cbd2;background:#fff;color:var(--blue);border-radius:9px;padding:10px 14px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px #18374614}
+    .tab.active{background:var(--teal);border-color:var(--teal);color:#fff}.counter{margin-left:auto;align-self:center;color:#53707c;font-size:.9rem}
+    .map-card{background:#fff;padding:clamp(6px,1.2vw,14px);border:1px solid #cfdbdf;border-radius:14px;box-shadow:0 12px 28px #193d4d18;overflow:auto}
+    .map{position:relative;width:max-content;min-width:100%}.map img{display:block;width:auto;max-width:none;height:auto;min-width:100%}
+    .marker{position:absolute;left:var(--x);top:var(--y);width:22px;height:22px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;background:var(--rose);box-shadow:0 0 0 2px #9b1746,0 3px 8px #0008;cursor:pointer;z-index:2}
+    .marker:hover,.marker:focus{scale:1.18;outline:3px solid #ffd8e5}.empty{text-align:center;padding:30px;color:#667e88}
+    dialog{border:0;border-radius:16px;padding:0;width:min(860px,94vw);max-height:90vh;box-shadow:0 24px 80px #001d2b66;color:var(--ink)}dialog::backdrop{background:#04131dcc;backdrop-filter:blur(3px)}
+    .modal-head{display:flex;gap:16px;align-items:start;background:var(--navy);color:#fff;padding:18px 22px}.modal-head div{flex:1}.tag{margin:0;color:#ffe0a1;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase}.modal-head h2{margin:4px 0 0;font-size:1.35rem}.close{border:0;background:#ffffff18;color:#fff;border-radius:50%;width:38px;height:38px;font-size:25px;cursor:pointer}
+    .modal-body{padding:20px 22px 24px;overflow:auto}.description{white-space:pre-wrap;line-height:1.55;margin:0 0 18px}.gallery{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.gallery.one{grid-template-columns:1fr}.gallery img{width:100%;height:min(360px,42vh);object-fit:contain;background:#e9eef0;border-radius:10px;border:1px solid #ccd9dd;cursor:zoom-in}.gallery.one img{height:min(520px,55vh)}
+    .error{padding:30px;background:#fff3f3;border:1px solid #e6b8b8;border-radius:12px;color:#812a2a}
+    footer{text-align:center;color:#69808a;font-size:.84rem;padding:0 12px 24px}
+    @media(max-width:650px){header{padding:19px 16px}.counter{width:100%;margin-left:0}.tab{flex:1 1 45%;font-size:.82rem;padding:9px 7px}.map-card{border-radius:9px}.marker{width:14px;height:14px;border-width:2px;box-shadow:0 0 0 1px #9b1746,0 2px 5px #0007}.gallery{grid-template-columns:1fr}.gallery img,.gallery.one img{height:auto;max-height:55vh}.modal-body{padding:16px}.modal-head{padding:15px 16px}}
+  </style>
+</head>
+<body>
+  <header><h1>Mapa interactivo para ubicarnos en Tallanca</h1><p>Bienvenido operador al portal para orientarte en campo.</p></header>
+  <main><div class="toolbar" id="tabs"></div><section class="map-card"><div id="viewer" class="empty">Cargando proyecto…</div></section></main>
+  <footer>Portal de consulta · CT Tallanca</footer>
+  <dialog id="detail"><div class="modal-head"><div><p class="tag" id="tag"></p><h2 id="name"></h2></div><button class="close" aria-label="Cerrar">×</button></div><div class="modal-body"><p class="description" id="description"></p><div class="gallery" id="gallery"></div></div></dialog>
+  <script>
+    const imageByScreen={exhaust:'imagenes/exhaust.jpeg',fuel:'imagenes/fuel.jpeg',temp:'imagenes/temp.jpeg',cooling:'imagenes/cooling.jpeg',lube:'imagenes/lube.jpeg'};
+    let project,current;
+    const tabs=document.querySelector('#tabs'),viewer=document.querySelector('#viewer'),dialog=document.querySelector('#detail');
+    const cleanImages=m=>{const a=Array.isArray(m.fieldImages)?m.fieldImages:[];if(!a.length&&m.fieldImageData)a.push({name:m.fieldImageName||'Fotografía',data:m.fieldImageData});return a.filter(x=>x&&x.data)};
+    function openMarker(m){document.querySelector('#tag').textContent=m.tag||'Sin TAG';document.querySelector('#name').textContent=m.name||'Instrumento';document.querySelector('#description').textContent=m.description||'Sin descripción registrada.';const g=document.querySelector('#gallery');g.innerHTML='';const images=cleanImages(m);g.className='gallery'+(images.length===1?' one':'');images.forEach((im,i)=>{const img=document.createElement('img');img.src=im.data;img.alt=im.name||`Fotografía ${i+1}`;img.loading='lazy';img.onclick=()=>window.open(im.data,'_blank');g.append(img)});if(!images.length)g.textContent='Sin fotografías registradas.';dialog.showModal()}
+    function show(screen){current=screen.id;[...tabs.querySelectorAll('.tab')].forEach(b=>b.classList.toggle('active',b.dataset.id===current));const markers=project.markers.filter(m=>m.screenId===current);viewer.className='map';viewer.innerHTML='';const img=document.createElement('img');img.src=imageByScreen[current]||screen.src.replace(/^\/wois\//,'imagenes/');img.alt=screen.name;img.onload=()=>markers.forEach(m=>{const b=document.createElement('button');b.className='marker';b.style.setProperty('--x',`${m.x??m.x1}%`);b.style.setProperty('--y',`${m.y??m.y1}%`);b.title=`${m.tag||''} — ${m.name||''}`;b.setAttribute('aria-label',b.title);b.onclick=()=>openMarker(m);viewer.append(b)});viewer.append(img);document.querySelector('.counter').textContent=`${markers.length} punto${markers.length===1?'':'s'}`}
+    fetch('WOIS_PROYECTO_FINAL.json').then(r=>{if(!r.ok)throw Error('No se encontró el archivo del proyecto');return r.json()}).then(data=>{project=data;tabs.innerHTML='';data.screens.forEach((s,i)=>{const b=document.createElement('button');b.className='tab';b.dataset.id=s.id;b.textContent=s.name;b.onclick=()=>show(s);tabs.append(b)});const c=document.createElement('span');c.className='counter';tabs.append(c);show(data.screens[0])}).catch(e=>{viewer.className='error';viewer.textContent=`No se pudo abrir el proyecto: ${e.message}`});
+    document.querySelector('.close').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close()};document.addEventListener('keydown',e=>{if(e.key==='Escape')dialog.close()});
+  </script>
+</body>
+</html>
